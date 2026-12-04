@@ -87,6 +87,7 @@
             this.listBoxMatchup.Name = "listBoxMatchup";
             this.listBoxMatchup.Size = new System.Drawing.Size(350, 428);
             this.listBoxMatchup.TabIndex = 0;
+            this.listBoxMatchup.SelectedIndexChanged += new System.EventHandler(this.listBoxMatchup_SelectedIndexChanged);
             // 
             // labelTournament
             // 
@@ -122,6 +123,7 @@
             this.comboBoxRound.Name = "comboBoxRound";
             this.comboBoxRound.Size = new System.Drawing.Size(171, 24);
             this.comboBoxRound.TabIndex = 3;
+            this.comboBoxRound.SelectedIndexChanged += new System.EventHandler(this.comboBoxRound_SelectedIndexChanged);
             // 
             // checkBoxUnplayedOnly
             // 
@@ -135,6 +137,7 @@
             this.checkBoxUnplayedOnly.TabIndex = 4;
             this.checkBoxUnplayedOnly.Text = "Unplayed Only";
             this.checkBoxUnplayedOnly.UseVisualStyleBackColor = true;
+            this.checkBoxUnplayedOnly.CheckedChanged += new System.EventHandler(this.checkBoxUnplayedOnly_CheckedChanged);
             // 
             // panelMatchUp
             // 
@@ -162,6 +165,7 @@
             this.buttonScore.TabIndex = 8;
             this.buttonScore.Text = "Score";
             this.buttonScore.UseVisualStyleBackColor = true;
+            this.buttonScore.Click += new System.EventHandler(this.buttonScore_Click);
             // 
             // label2
             // 
