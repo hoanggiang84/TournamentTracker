@@ -18,5 +18,7 @@ namespace TrackerLibrary.DataAccess
 
         TournamentModel CreateTournament(TournamentModel model);
         List<TournamentModel> GetAllTournaments();
+
+        void UpdateMatchup(MatchupModel model);
     }
 }
