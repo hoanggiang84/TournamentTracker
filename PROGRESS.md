@@ -11,6 +11,7 @@ This document tracks the current implementation status of **TournamentTracker**.
   - Random team ordering
   - Round count and first-round bye calculation
   - Round 1 and subsequent round creation with `ParentMatchup` links
+- [x] Tournament progression, scoring, and completion (`TournamentLogic.UpdateTournamentResults`, `CalculatePrizePayout`, `BuildTournamentCompletionSummary`)
 - [x] Data access interface (`IDataConnection`) for creating people, teams, prizes, and tournaments, listing people/teams/tournaments, and updating matchups
 - [x] SQL Server connector (`SqlConnector`) using Dapper and stored procedures (`sqlqueries/*.sql`)
 - [x] CSV text file connector (`TextConnector` & `TextConnectorProcessor`) for reading/writing models, rounds, and tournaments
@@ -31,9 +32,9 @@ This document tracks the current implementation status of **TournamentTracker**.
 - [x] Add corresponding SQL stored procedures for fetching tournaments/matchups and updating matchup results
 
 ### Tournament Progression & Scoring (`TrackerLibrary`)
-- [ ] Score validation and winner determination logic
-- [ ] Advancing matchup winners into subsequent rounds
-- [ ] Detecting tournament completion and calculating final prize payouts
+- [x] Score validation and winner determination logic
+- [x] Advancing matchup winners into subsequent rounds
+- [x] Detecting tournament completion and calculating final prize payouts
 
 ### Desktop UI (`UIForm`)
 - [x] Wire up `TournamentDashboard` code-behind (load existing tournaments, launch `TournamentCreator` and `TournamentViewer`)

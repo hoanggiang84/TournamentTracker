@@ -95,5 +95,174 @@ namespace TrackerLibrary
         {
             return teams.OrderBy(t => Guid.NewGuid()).ToList();
         }
+
+        public static void UpdateTournamentResults(TournamentModel model)
+        {
+            int startingRound = model.CheckCurrentRound();
+            List<MatchupModel> toScore = new List<MatchupModel>();
+
+            foreach (List<MatchupModel> round in model.Rounds)
+            {
+                foreach (MatchupModel rm in round)
+                {
+                    if (rm.Winner == null && (rm.Entries.Any(x => x.Score != 0) || rm.Entries.Count == 1))
+                    {
+                        toScore.Add(rm);
+                    }
+                }
+            }
+
+            MarkWinnersInMatchups(toScore);
+
+            AdvanceWinners(toScore, model);
+
+            toScore.ForEach(x => GlobalConfig.Connection.UpdateMatchup(x));
+
+            int endingRound = model.CheckCurrentRound();
+
+            if (endingRound > startingRound && endingRound > model.Rounds.Count)
+            {
+                CompleteTournament(model);
+            }
+        }
+
+        public static int CheckCurrentRound(this TournamentModel model)
+        {
+            int output = 1;
+
+            foreach (List<MatchupModel> round in model.Rounds)
+            {
+                if (round.All(x => x.Winner != null))
+                {
+                    output += 1;
+                }
+                else
+                {
+                    return output;
+                }
+            }
+
+            return output;
+        }
+
+        private static void MarkWinnersInMatchups(List<MatchupModel> models)
+        {
+            string greaterWins = GlobalConfig.AppKeyLookup("greaterWins");
+
+            foreach (MatchupModel m in models)
+            {
+                // Checks for bye week entry
+                if (m.Entries.Count == 1)
+                {
+                    m.Winner = m.Entries[0].TeamCompeting;
+                    m.WinnerId = m.Winner?.Id ?? 0;
+                    continue;
+                }
+
+                if (greaterWins == "0")
+                {
+                    // 0 means false, or low score wins
+                    if (m.Entries[0].Score < m.Entries[1].Score)
+                    {
+                        m.Winner = m.Entries[0].TeamCompeting;
+                    }
+                    else if (m.Entries[1].Score < m.Entries[0].Score)
+                    {
+                        m.Winner = m.Entries[1].TeamCompeting;
+                    }
+                    else
+                    {
+                        throw new Exception("We do not allow ties in this application.");
+                    }
+                }
+                else
+                {
+                    // 1 (default) means true, or high score wins
+                    if (m.Entries[0].Score > m.Entries[1].Score)
+                    {
+                        m.Winner = m.Entries[0].TeamCompeting;
+                    }
+                    else if (m.Entries[1].Score > m.Entries[0].Score)
+                    {
+                        m.Winner = m.Entries[1].TeamCompeting;
+                    }
+                    else
+                    {
+                        throw new Exception("We do not allow ties in this application.");
+                    }
+                }
+
+                m.WinnerId = m.Winner?.Id ?? 0;
+            }
+        }
+
+        private static void AdvanceWinners(List<MatchupModel> models, TournamentModel tournament)
+        {
+            foreach (MatchupModel m in models)
+            {
+                foreach (List<MatchupModel> round in tournament.Rounds)
+                {
+                    foreach (MatchupModel rm in round)
+                    {
+                        foreach (MatchupEntryModel me in rm.Entries)
+                        {
+                            if (me.ParentMatchup != null && me.ParentMatchup.Id == m.Id)
+                            {
+                                me.TeamCompeting = m.Winner;
+                                me.TeamCompetingId = m.Winner?.Id ?? 0;
+                                GlobalConfig.Connection.UpdateMatchup(rm);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private static void CompleteTournament(TournamentModel model)
+        {
+            GlobalConfig.Connection.CompleteTournament(model);
+            model.CompleteTournament();
+        }
+
+        public static decimal CalculatePrizePayout(this PrizeModel prize, decimal totalIncome)
+        {
+            if (prize.PrizeAmount > 0)
+            {
+                return prize.PrizeAmount;
+            }
+
+            return decimal.Multiply(totalIncome, Convert.ToDecimal(prize.PrizePercentage / 100));
+        }
+
+        public static string BuildTournamentCompletionSummary(TournamentModel model)
+        {
+            MatchupModel lastMatchup = model.Rounds.Last().First();
+            TeamModel winners = lastMatchup.Winner;
+            TeamModel runnerUp = lastMatchup.Entries.FirstOrDefault(x => x.TeamCompeting != winners)?.TeamCompeting;
+
+            decimal totalIncome = model.EnteredTeams.Count * model.EntryFee;
+
+            PrizeModel firstPlacePrize = model.Prizes.FirstOrDefault(x => x.PlaceNumber == 1);
+            PrizeModel secondPlacePrize = model.Prizes.FirstOrDefault(x => x.PlaceNumber == 2);
+
+            decimal winnerPrize = firstPlacePrize != null ? firstPlacePrize.CalculatePrizePayout(totalIncome) : 0;
+            decimal runnerUpPrize = secondPlacePrize != null ? secondPlacePrize.CalculatePrizePayout(totalIncome) : 0;
+
+            StringBuilder summary = new StringBuilder();
+            summary.AppendLine($"Tournament Complete: {model.TournamentName}");
+            summary.AppendLine();
+
+            if (winners != null)
+            {
+                summary.AppendLine($"1st Place: {winners.TeamName}" + (winnerPrize > 0 ? $" - Prize: {winnerPrize:C}" : string.Empty));
+            }
+
+            if (runnerUp != null)
+            {
+                summary.AppendLine($"2nd Place: {runnerUp.TeamName}" + (runnerUpPrize > 0 ? $" - Prize: {runnerUpPrize:C}" : string.Empty));
+            }
+
+            return summary.ToString().TrimEnd();
+        }
     }
 }

@@ -105,5 +105,21 @@ namespace TrackerLibrary.DataAccess
         {
             model.UpdateMatchupToFile();
         }
+
+        public void CompleteTournament(TournamentModel model)
+        {
+            List<TournamentModel> tournaments = TournamentFile
+                .FullFilePath()
+                .LoadFile()
+                .ConvertToTournamentModels(TeamFile, PeopleFile, PrizesFile, MatchupFile);
+
+            TournamentModel existing = tournaments.FirstOrDefault(t => t.Id == model.Id);
+            if (existing != null)
+            {
+                tournaments.Remove(existing);
+            }
+
+            tournaments.SaveToTournamentFile(TournamentFile);
+        }
     }
 }
