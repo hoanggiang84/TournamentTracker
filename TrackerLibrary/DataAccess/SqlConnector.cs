@@ -184,7 +184,7 @@ namespace TrackerLibrary.DataAccess
             List<PersonModel> persons;
             using (IDbConnection connection = new System.Data.SqlClient.SqlConnection(GlobalConfig.ConnectionString(db)))
             {
-                persons = connection.Query<PersonModel>("dbo.spPeople_GetAll").ToList();
+                persons = connection.Query<PersonModel>("dbo.spPeople_GetAll", commandType: CommandType.StoredProcedure).ToList();
             }
             return persons;
         }
@@ -194,7 +194,7 @@ namespace TrackerLibrary.DataAccess
             List<TeamModel> teams;
             using (IDbConnection connection = new System.Data.SqlClient.SqlConnection(GlobalConfig.ConnectionString(db)))
             {
-                teams = connection.Query<TeamModel>("dbo.spTeams_GetAll").ToList();
+                teams = connection.Query<TeamModel>("dbo.spTeams_GetAll", commandType: CommandType.StoredProcedure).ToList();
 
                 foreach (var t in teams)
                 {
@@ -224,14 +224,10 @@ namespace TrackerLibrary.DataAccess
                     t.Prizes = connection.Query<PrizeModel>("dbo.spPrizes_GetByTournament", p, commandType: CommandType.StoredProcedure).ToList();
 
                     // Populate Teams
-                    t.EnteredTeams = connection.Query<TeamModel>("dbo.spTeam_GetByTournament", p, commandType: CommandType.StoredProcedure).ToList();
-
-                    foreach (TeamModel team in t.EnteredTeams)
-                    {
-                        p = new DynamicParameters();
-                        p.Add("@TeamId", team.Id);
-                        team.TeamMembers = connection.Query<PersonModel>("dbo.spTeamMembers_GetByTeam", p, commandType: CommandType.StoredProcedure).ToList();
-                    }
+                    List<TeamModel> enteredTeams = connection.Query<TeamModel>("dbo.spTeam_GetByTournament", p, commandType: CommandType.StoredProcedure).ToList();
+                    t.EnteredTeams = enteredTeams
+                        .Select(et => allTeams.FirstOrDefault(at => at.Id == et.Id) ?? et)
+                        .ToList();
 
                     // Populate Rounds
                     p = new DynamicParameters();

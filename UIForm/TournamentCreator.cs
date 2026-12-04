@@ -100,16 +100,28 @@ namespace UIForm
 
         private void buttonCreateTournament_Click(object sender, EventArgs e)
         {
+            if (string.IsNullOrWhiteSpace(textBoxTournamentName.Text))
+            {
+                MessageBox.Show("You need to enter a tournament name.", "Invalid Name", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
             // Create tournament model
             bool validEntryFee = decimal.TryParse(textBoxEntryFee.Text, out decimal entryFee);
-            if (validEntryFee == false)
+            if (!validEntryFee || entryFee < 0)
             {
                 MessageBox.Show("You need to enter a valid entry fee.", "Invalid Fee", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
-            TournamentModel tm  = new TournamentModel();
-            tm.TournamentName = textBoxTournamentName.Text;
+            if (selectedTeams.Count < 2)
+            {
+                MessageBox.Show("You need to select at least 2 teams to create a tournament.", "Not Enough Teams", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            TournamentModel tm = new TournamentModel();
+            tm.TournamentName = textBoxTournamentName.Text.Trim();
             tm.EntryFee = entryFee;
 
             tm.Prizes.AddRange(selectedPrizes);

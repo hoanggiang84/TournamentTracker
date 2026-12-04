@@ -236,9 +236,16 @@ namespace TrackerLibrary
 
         public static string BuildTournamentCompletionSummary(TournamentModel model)
         {
+            if (model.Rounds.Count == 0 || model.Rounds.Last().Count == 0)
+            {
+                return $"Tournament Complete: {model.TournamentName}";
+            }
+
             MatchupModel lastMatchup = model.Rounds.Last().First();
             TeamModel winners = lastMatchup.Winner;
-            TeamModel runnerUp = lastMatchup.Entries.FirstOrDefault(x => x.TeamCompeting != winners)?.TeamCompeting;
+            TeamModel runnerUp = lastMatchup.Entries
+                .FirstOrDefault(x => x.TeamCompeting != null && (winners == null || x.TeamCompeting.Id != winners.Id))
+                ?.TeamCompeting;
 
             decimal totalIncome = model.EnteredTeams.Count * model.EntryFee;
 

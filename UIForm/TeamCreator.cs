@@ -122,13 +122,18 @@ namespace UIForm
 
         private void buttonCreateTeam_Click(object sender, EventArgs e)
         {
+            if (string.IsNullOrWhiteSpace(textBoxTeamName.Text))
+            {
+                MessageBox.Show("You need to enter a team name.", "Invalid Team Name", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
             TeamModel model = new TeamModel();
-            model.TeamName = textBoxTeamName.Text;
+            model.TeamName = textBoxTeamName.Text.Trim();
             model.TeamMembers = selectedTeamMembers;
             GlobalConfig.Connection.CreateTeam(model);
             callingForm.TeamComplete(model);
             this.Close();
-                
         }
     }
 }

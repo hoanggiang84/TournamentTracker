@@ -30,6 +30,12 @@ namespace UIForm
             LoadRounds();
         }
 
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            tournament.OnTournamentComplete -= Tournament_OnTournamentComplete;
+            base.OnFormClosed(e);
+        }
+
         private void Tournament_OnTournamentComplete(object sender, DateTime e)
         {
             string summary = TournamentLogic.BuildTournamentCompletionSummary(tournament);
@@ -167,11 +173,8 @@ namespace UIForm
             }
         }
 
-        private string ValidateData()
+        private string ValidateData(out double teamOneScore, out double teamTwoScore)
         {
-            double teamOneScore = 0;
-            double teamTwoScore = 0;
-
             bool scoreOneValid = double.TryParse(textBoxTeamOneScore.Text, out teamOneScore);
             bool scoreTwoValid = double.TryParse(textBoxTwoScore.Text, out teamTwoScore);
 
@@ -197,58 +200,27 @@ namespace UIForm
 
         private void buttonScore_Click(object sender, EventArgs e)
         {
-            string errorMessage = ValidateData();
-            if (errorMessage.Length > 0)
-            {
-                MessageBox.Show($"Input Error: {errorMessage}");
-                return;
-            }
-
             MatchupModel m = (MatchupModel)listBoxMatchup.SelectedItem;
             if (m == null)
             {
                 return;
             }
 
-            double teamOneScore = 0;
-            double teamTwoScore = 0;
-
-            for (int i = 0; i < m.Entries.Count; i++)
+            if (m.Entries.Count < 2 || m.Entries.Any(entry => entry.TeamCompeting == null))
             {
-                if (i == 0)
-                {
-                    if (m.Entries[0].TeamCompeting != null)
-                    {
-                        bool scoreValid = double.TryParse(textBoxTeamOneScore.Text, out teamOneScore);
-                        if (scoreValid)
-                        {
-                            m.Entries[0].Score = teamOneScore;
-                        }
-                        else
-                        {
-                            MessageBox.Show("Please enter a valid score for team 1.");
-                            return;
-                        }
-                    }
-                }
-
-                if (i == 1)
-                {
-                    if (m.Entries[1].TeamCompeting != null)
-                    {
-                        bool scoreValid = double.TryParse(textBoxTwoScore.Text, out teamTwoScore);
-                        if (scoreValid)
-                        {
-                            m.Entries[1].Score = teamTwoScore;
-                        }
-                        else
-                        {
-                            MessageBox.Show("Please enter a valid score for team 2.");
-                            return;
-                        }
-                    }
-                }
+                MessageBox.Show("Both teams must be determined before scoring this matchup.");
+                return;
             }
+
+            string errorMessage = ValidateData(out double teamOneScore, out double teamTwoScore);
+            if (errorMessage.Length > 0)
+            {
+                MessageBox.Show($"Input Error: {errorMessage}");
+                return;
+            }
+
+            m.Entries[0].Score = teamOneScore;
+            m.Entries[1].Score = teamTwoScore;
 
             try
             {
@@ -260,7 +232,7 @@ namespace UIForm
                 return;
             }
 
-            if (comboBoxRound.SelectedItem != null)
+            if (!this.IsDisposed && comboBoxRound.SelectedItem != null)
             {
                 LoadMatchups((int)comboBoxRound.SelectedItem);
             }

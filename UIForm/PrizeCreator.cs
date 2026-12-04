@@ -80,7 +80,7 @@ namespace UIForm
                 output = false;
             }
 
-            if (prizeAmount <= 0 && prizePercentage <= 0.0)
+            if (prizeAmount < 0 || (prizeAmount <= 0 && prizePercentage <= 0.0))
             {
                 output = false;
             }
@@ -93,16 +93,29 @@ namespace UIForm
             return output;
         }
 
-        private void radioButtonAmount_CheckedChanged(object sender, EventArgs e)
+        private void UpdatePrizeInputMode()
         {
             textBoxPrizeAmount.Enabled = radioButtonAmount.Checked;
             textBoxPrizePercentage.Enabled = radioButtonPercentage.Checked;
+
+            if (radioButtonAmount.Checked)
+            {
+                textBoxPrizePercentage.Text = "0";
+            }
+            else if (radioButtonPercentage.Checked)
+            {
+                textBoxPrizeAmount.Text = "0";
+            }
+        }
+
+        private void radioButtonAmount_CheckedChanged(object sender, EventArgs e)
+        {
+            UpdatePrizeInputMode();
         }
 
         private void radioButtonPercentage_CheckedChanged(object sender, EventArgs e)
         {
-            textBoxPrizeAmount.Enabled = radioButtonAmount.Checked;
-            textBoxPrizePercentage.Enabled = radioButtonPercentage.Checked;
+            UpdatePrizeInputMode();
         }
     }
 }

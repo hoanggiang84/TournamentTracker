@@ -97,10 +97,16 @@ namespace TrackerLibrary.DataAccess.TextHelpers
                 tm.Id = int.Parse(cols[0]);
                 tm.TeamName = cols[1];
 
-                string[] personIds = cols[2].Split('|');
-                foreach (string id in personIds)
+                if (!string.IsNullOrWhiteSpace(cols[2]))
                 {
-                    tm.TeamMembers.Add(people.Where(p => p.Id == int.Parse(id)).First());
+                    string[] personIds = cols[2].Split('|');
+                    foreach (string id in personIds)
+                    {
+                        if (!string.IsNullOrWhiteSpace(id))
+                        {
+                            tm.TeamMembers.Add(people.First(p => p.Id == int.Parse(id)));
+                        }
+                    }
                 }
 
                 teams.Add(tm);
@@ -114,7 +120,7 @@ namespace TrackerLibrary.DataAccess.TextHelpers
             List<string> lines = new List<string>();
             foreach (var tm in teams)
             {
-                string line = $"{ tm.Id },{ tm.TeamName }, {ConvertPeopleListToIdString(tm.TeamMembers)}";
+                string line = $"{tm.Id},{tm.TeamName},{ConvertPeopleListToIdString(tm.TeamMembers)}";
                 lines.Add(line);
             }
             File.WriteAllLines(fileName.FullFilePath(), lines);
@@ -122,18 +128,7 @@ namespace TrackerLibrary.DataAccess.TextHelpers
 
         private static string ConvertPeopleListToIdString(List<PersonModel> people)
         {
-            if (people.Count == 0)
-            {
-                return string.Empty;
-            }
-
-            string output = string.Empty;
-            foreach (var p in people)
-            {
-                output += $"{ p.Id }|";
-            }
-
-            return output.Substring(0, output.Length - 1);
+            return string.Join("|", people.Select(p => p.Id));
         }
 
         public static List<TournamentModel> ConvertToTournamentModels(this List<string> lines, 
@@ -257,6 +252,11 @@ namespace TrackerLibrary.DataAccess.TextHelpers
         private static List<MatchupEntryModel> ConvertStringToMatchupEntryModels(string entryIds)
         {
             List<MatchupEntryModel> output = new List<MatchupEntryModel>();
+            if (string.IsNullOrWhiteSpace(entryIds))
+            {
+                return output;
+            }
+
             List<string> entries = GlobalConfig.MatchupEntryFile.FullFilePath().LoadFile();
             List<string> matchingEntries = new List<string>();
             string[] ids = entryIds.Split('|');
@@ -284,14 +284,21 @@ namespace TrackerLibrary.DataAccess.TextHelpers
                 string[] cols = line.Split(',');
                 MatchupEntryModel entry = new MatchupEntryModel();
                 entry.Id = int.Parse(cols[0]);
-                if (string.IsNullOrWhiteSpace(cols[1]))
-                    entry.TeamCompeting = null;
+                if (int.TryParse(cols[1], out int teamId))
+                {
+                    entry.TeamCompetingId = teamId;
+                    entry.TeamCompeting = LookupTeamById(teamId);
+                }
                 else
-                    entry.TeamCompeting = LookupTeamById(int.Parse(cols[1]));
+                {
+                    entry.TeamCompeting = null;
+                }
+
                 entry.Score = double.Parse(cols[2]);
 
                 if (int.TryParse(cols[3], out int matchupId))
                 {
+                    entry.ParentMatchupId = matchupId;
                     entry.ParentMatchup = LookupMatchupById(matchupId);
                 }
                 else
@@ -320,10 +327,15 @@ namespace TrackerLibrary.DataAccess.TextHelpers
                 matchup.Entries = ConvertStringToMatchupEntryModels(cols[1]);
 
                 // winner
-                if (string.IsNullOrWhiteSpace(cols[2]))
-                    matchup.Winner = null;
+                if (int.TryParse(cols[2], out int winnerId))
+                {
+                    matchup.WinnerId = winnerId;
+                    matchup.Winner = LookupTeamById(winnerId);
+                }
                 else
-                    matchup.Winner = LookupTeamById(int.Parse(cols[2]));
+                {
+                    matchup.Winner = null;
+                }
 
                 // matchup round
                 matchup.MatchupRound = int.Parse(cols[3]);
@@ -396,7 +408,7 @@ namespace TrackerLibrary.DataAccess.TextHelpers
                 lines.Add($"{ m.Id },{ConvertMatchupEntryListToIdString(m.Entries)},{winner},{m.MatchupRound}");
             }
 
-            File.WriteAllLines(GlobalConfig.MatchupFile.FullFilePath(), lines);
+            File.WriteAllLines(matchupFileName.FullFilePath(), lines);
 
         }
 
@@ -478,82 +490,28 @@ namespace TrackerLibrary.DataAccess.TextHelpers
         private static string ConvertRoundsToIdString(List<List<MatchupModel>> rounds)
         {
             // Rounds - id^id^id|id^id^id|id^id^id
-            if (rounds.Count == 0)
-            {
-                return string.Empty;
-            }
-
-            string output = string.Empty;
-            foreach (var r in rounds)
-            {
-                output += $"{ ConvertMatchupsToIdString(r) }|";
-            }
-
-            return output.Substring(0, output.Length - 1);
+            return string.Join("|", rounds.Select(ConvertMatchupsToIdString));
         }
 
         private static string ConvertMatchupsToIdString(List<MatchupModel> matchups)
         {
             // Matchups - id^id^id
-            if (matchups.Count == 0)
-            {
-                return string.Empty;
-            }
-
-            string output = string.Empty;
-            foreach (var m in matchups)
-            {
-                output += $"{ m.Id }^";
-            }
-
-            return output.Substring(0, output.Length - 1);
+            return string.Join("^", matchups.Select(m => m.Id));
         }
 
         private static string ConvertTeamListToIdString(List<TeamModel> teams)
         {
-            if (teams.Count == 0)
-            {
-                return string.Empty;
-            }
-
-            string output = string.Empty;
-            foreach (var t in teams)
-            {
-                output += $"{ t.Id }|";
-            }
-
-            return output.Substring(0, output.Length - 1);
+            return string.Join("|", teams.Select(t => t.Id));
         }
 
         private static string ConvertPrizeListToIdString(List<PrizeModel> prizes)
         {
-            if (prizes.Count == 0)
-            {
-                return string.Empty;
-            }
-
-            string output = string.Empty;
-            foreach (var p in prizes)
-            {
-                output += $"{ p.Id }|";
-            }
-
-            return output.Substring(0, output.Length - 1);
+            return string.Join("|", prizes.Select(p => p.Id));
         }
+
         private static string ConvertMatchupEntryListToIdString(List<MatchupEntryModel> entries)
         {
-            if (entries.Count == 0)
-            {
-                return string.Empty;
-            }
-
-            string output = string.Empty;
-            foreach (var p in entries)
-            {
-                output += $"{ p.Id }|";
-            }
-
-            return output.Substring(0, output.Length - 1);
+            return string.Join("|", entries.Select(p => p.Id));
         }
     }
 }
