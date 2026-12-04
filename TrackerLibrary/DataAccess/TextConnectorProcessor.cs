@@ -156,31 +156,43 @@ namespace TrackerLibrary.DataAccess.TextHelpers
                 tm.EntryFee = decimal.Parse(cols[2]);
 
                 // Entered teams
-                string[] teamIds = cols[3].Split('|');
-                foreach (string id in teamIds)
+                if (!string.IsNullOrWhiteSpace(cols[3]))
                 {
-                    tm.EnteredTeams.Add(teams.Where(t => t.Id == int.Parse(id)).First());
+                    string[] teamIds = cols[3].Split('|');
+                    foreach (string id in teamIds)
+                    {
+                        tm.EnteredTeams.Add(teams.Where(t => t.Id == int.Parse(id)).First());
+                    }
                 }
 
                 // Prizes
-                string[] prizeIds = cols[4].Split('|');
-                foreach (string id in prizeIds)
+                if (!string.IsNullOrWhiteSpace(cols[4]))
                 {
-                    tm.Prizes.Add(prizes.Where(p => p.Id == int.Parse(id)).First());
+                    string[] prizeIds = cols[4].Split('|');
+                    foreach (string id in prizeIds)
+                    {
+                        tm.Prizes.Add(prizes.Where(p => p.Id == int.Parse(id)).First());
+                    }
                 }
 
-                // TODO - Capture Rounds information
-                string[] rounds = cols[5].Split('|');
-                
-                foreach (var round in rounds)
+                // Capture Rounds information
+                if (!string.IsNullOrWhiteSpace(cols[5]))
                 {
-                    string[] matchupText = round.Split('^');
-                    List<MatchupModel> ms = new List<MatchupModel>();
-                    foreach (var matchupId in matchupText)
+                    string[] rounds = cols[5].Split('|');
+
+                    foreach (var round in rounds)
                     {
-                        ms.Add(matchups.Where(m => m.Id == int.Parse(matchupId)).First());
+                        string[] matchupText = round.Split('^');
+                        List<MatchupModel> ms = new List<MatchupModel>();
+                        foreach (var matchupId in matchupText)
+                        {
+                            if (!string.IsNullOrWhiteSpace(matchupId))
+                            {
+                                ms.Add(matchups.Where(m => m.Id == int.Parse(matchupId)).First());
+                            }
+                        }
+                        tm.Rounds.Add(ms);
                     }
-                    tm.Rounds.Add(ms);
                 }
                 tournaments.Add(tm);
             }
@@ -404,7 +416,7 @@ namespace TrackerLibrary.DataAccess.TextHelpers
         private static string ConvertRoundsToIdString(List<List<MatchupModel>> rounds)
         {
             // Rounds - id^id^id|id^id^id|id^id^id
-            if (rounds.Count < 0)
+            if (rounds.Count == 0)
             {
                 return string.Empty;
             }

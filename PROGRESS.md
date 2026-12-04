@@ -11,9 +11,9 @@ This document tracks the current implementation status of **TournamentTracker**.
   - Random team ordering
   - Round count and first-round bye calculation
   - Round 1 and subsequent round creation with `ParentMatchup` links
-- [x] Data access interface (`IDataConnection`) for creating people, teams, prizes, and tournaments, and listing people/teams
+- [x] Data access interface (`IDataConnection`) for creating people, teams, prizes, and tournaments, and listing people/teams/tournaments
 - [x] SQL Server connector (`SqlConnector`) using Dapper and stored procedures (`sqlqueries/*.sql`)
-- [x] CSV text file connector (`TextConnector` & `TextConnectorProcessor`) for reading/writing models and rounds
+- [x] CSV text file connector (`TextConnector` & `TextConnectorProcessor`) for reading/writing models, rounds, and tournaments
 
 ### Desktop UI (`UIForm`)
 - [x] `TournamentCreator` form: set tournament name and entry fee, add/remove teams and prizes, generate rounds, and save tournaments
@@ -25,9 +25,9 @@ This document tracks the current implementation status of **TournamentTracker**.
 ## Remaining / Not Yet Implemented
 
 ### Data Access (`TrackerLibrary`)
-- [ ] Add methods to `IDataConnection`, `SqlConnector`, and `TextConnector` to load existing tournaments (`GetAllTournaments`)
+- [x] Add methods to `IDataConnection`, `SqlConnector`, and `TextConnector` to load existing tournaments (`GetAllTournaments`)
 - [ ] Add methods to update matchup scores and winners (`UpdateMatchup`)
-- [ ] Add corresponding SQL stored procedures for fetching tournaments/matchups and updating matchup results
+- [ ] Add corresponding SQL stored procedures for updating matchup results (fetch procedures for tournaments/matchups/entries added)
 
 ### Tournament Progression & Scoring (`TrackerLibrary`)
 - [ ] Score validation and winner determination logic

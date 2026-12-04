@@ -17,5 +17,6 @@ namespace TrackerLibrary.DataAccess
         List<TeamModel> GetAllTeams();
 
         TournamentModel CreateTournament(TournamentModel model);
+        List<TournamentModel> GetAllTournaments();
     }
 }

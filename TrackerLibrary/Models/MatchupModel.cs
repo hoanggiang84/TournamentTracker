@@ -7,7 +7,8 @@ namespace TrackerLibrary.Models
         public int Id { get; set; }
         public List<MatchupEntryModel> Entries { get; set; } = new List<MatchupEntryModel>();
 
-        public TeamModel Winner;
+        public int WinnerId { get; set; }
+        public TeamModel Winner { get; set; }
         public int MatchupRound { get; set; }
     }
 }

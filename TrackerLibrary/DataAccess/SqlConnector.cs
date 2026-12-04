@@ -205,5 +205,93 @@ namespace TrackerLibrary.DataAccess
             }
             return teams;
         }
+
+        public List<TournamentModel> GetAllTournaments()
+        {
+            List<TournamentModel> output;
+            List<TeamModel> allTeams = GetAllTeams();
+
+            using (IDbConnection connection = new System.Data.SqlClient.SqlConnection(GlobalConfig.ConnectionString(db)))
+            {
+                output = connection.Query<TournamentModel>("dbo.spTournaments_GetAll", commandType: CommandType.StoredProcedure).ToList();
+
+                foreach (TournamentModel t in output)
+                {
+                    var p = new DynamicParameters();
+                    p.Add("@TournamentId", t.Id);
+
+                    // Populate Prizes
+                    t.Prizes = connection.Query<PrizeModel>("dbo.spPrizes_GetByTournament", p, commandType: CommandType.StoredProcedure).ToList();
+
+                    // Populate Teams
+                    t.EnteredTeams = connection.Query<TeamModel>("dbo.spTeam_GetByTournament", p, commandType: CommandType.StoredProcedure).ToList();
+
+                    foreach (TeamModel team in t.EnteredTeams)
+                    {
+                        p = new DynamicParameters();
+                        p.Add("@TeamId", team.Id);
+                        team.TeamMembers = connection.Query<PersonModel>("dbo.spTeamMembers_GetByTeam", p, commandType: CommandType.StoredProcedure).ToList();
+                    }
+
+                    // Populate Rounds
+                    p = new DynamicParameters();
+                    p.Add("@TournamentId", t.Id);
+                    List<MatchupModel> matchups = connection.Query<MatchupModel>("dbo.spMatchups_GetByTournament", p, commandType: CommandType.StoredProcedure).ToList();
+
+                    foreach (MatchupModel m in matchups)
+                    {
+                        p = new DynamicParameters();
+                        p.Add("@MatchupId", m.Id);
+                        m.Entries = connection.Query<MatchupEntryModel>("dbo.spMatchupEntries_GetByMatchup", p, commandType: CommandType.StoredProcedure).ToList();
+
+                        // Populate Winner
+                        if (m.WinnerId > 0)
+                        {
+                            m.Winner = allTeams.FirstOrDefault(x => x.Id == m.WinnerId);
+                        }
+
+                        // Populate each entry (TeamCompeting, ParentMatchup)
+                        foreach (MatchupEntryModel me in m.Entries)
+                        {
+                            if (me.TeamCompetingId > 0)
+                            {
+                                me.TeamCompeting = allTeams.FirstOrDefault(x => x.Id == me.TeamCompetingId);
+                            }
+
+                            if (me.ParentMatchupId > 0)
+                            {
+                                me.ParentMatchup = matchups.FirstOrDefault(x => x.Id == me.ParentMatchupId);
+                            }
+                        }
+                    }
+
+                    // Group matchups into rounds: List<List<MatchupModel>>
+                    List<MatchupModel> currRow = new List<MatchupModel>();
+                    int currRound = 1;
+
+                    foreach (MatchupModel m in matchups)
+                    {
+                        if (m.MatchupRound > currRound)
+                        {
+                            if (currRow.Count > 0)
+                            {
+                                t.Rounds.Add(currRow);
+                            }
+                            currRow = new List<MatchupModel>();
+                            currRound = m.MatchupRound;
+                        }
+
+                        currRow.Add(m);
+                    }
+
+                    if (currRow.Count > 0)
+                    {
+                        t.Rounds.Add(currRow);
+                    }
+                }
+            }
+
+            return output;
+        }
     }
 }
