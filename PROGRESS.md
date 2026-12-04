@@ -16,6 +16,7 @@ This document tracks the current implementation status of **TournamentTracker**.
 - [x] CSV text file connector (`TextConnector` & `TextConnectorProcessor`) for reading/writing models, rounds, and tournaments
 
 ### Desktop UI (`UIForm`)
+- [x] `TournamentDashboard` form: load existing tournaments, launch `TournamentCreator` and `TournamentViewer`, and set as startup form in `Program.cs`
 - [x] `TournamentCreator` form: set tournament name and entry fee, add/remove teams and prizes, generate rounds, and save tournaments
 - [x] `TeamCreator` form: create new players, assign/remove team members, save teams, and return results via `ITeamRequester`
 - [x] `PrizeCreator` form: validate and create prizes (fixed amount or percentage) and return results via `IPrizeRequester`
@@ -35,6 +36,6 @@ This document tracks the current implementation status of **TournamentTracker**.
 - [ ] Detecting tournament completion and calculating final prize payouts
 
 ### Desktop UI (`UIForm`)
-- [ ] Wire up `TournamentDashboard` code-behind (load existing tournaments, launch `TournamentCreator` and `TournamentViewer`)
-- [ ] Update `Program.cs` to launch `TournamentDashboard` as the startup form instead of `TournamentCreator`
+- [x] Wire up `TournamentDashboard` code-behind (load existing tournaments, launch `TournamentCreator` and `TournamentViewer`)
+- [x] Update `Program.cs` to launch `TournamentDashboard` as the startup form instead of `TournamentCreator`
 - [ ] Wire up `TournamentViewer` code-behind (display rounds/matchups, filter unplayed matches, record scores, and advance brackets)

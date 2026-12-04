@@ -18,8 +18,7 @@ namespace UIForm
             // Initialzie the database connection
             GlobalConfig.InitializeConnections(DatabaseType.TextFile);
 
-            //Application.Run(new TournamentDashboard());
-            Application.Run(new TournamentCreator());
+            Application.Run(new TournamentDashboard());
         }
     }
 }

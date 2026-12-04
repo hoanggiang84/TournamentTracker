@@ -123,7 +123,9 @@ namespace UIForm
             // Create all team entries
             GlobalConfig.Connection.CreateTournament(tm);
 
-            
+            TournamentViewer frm = new TournamentViewer(tm);
+            frm.Show();
+            this.Close();
         }
     }
 }

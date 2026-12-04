@@ -105,6 +105,7 @@ namespace UIForm
             this.buttonLoadTournament.TabIndex = 3;
             this.buttonLoadTournament.Text = "Load Tournament";
             this.buttonLoadTournament.UseVisualStyleBackColor = true;
+            this.buttonLoadTournament.Click += new System.EventHandler(this.buttonLoadTournament_Click);
             // 
             // buttonCreateTournament
             // 
@@ -116,6 +117,7 @@ namespace UIForm
             this.buttonCreateTournament.TabIndex = 4;
             this.buttonCreateTournament.Text = "Create Tournament";
             this.buttonCreateTournament.UseVisualStyleBackColor = true;
+            this.buttonCreateTournament.Click += new System.EventHandler(this.buttonCreateTournament_Click);
             // 
             // TournamentDashboard
             // 

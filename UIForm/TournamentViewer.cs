@@ -7,14 +7,19 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using TrackerLibrary.Models;
 
 namespace UIForm
 {
     public partial class TournamentViewer : Form
     {
-        public TournamentViewer()
+        private TournamentModel tournament;
+
+        public TournamentViewer(TournamentModel tournamentModel)
         {
             InitializeComponent();
+
+            tournament = tournamentModel;
         }
     }
 }
