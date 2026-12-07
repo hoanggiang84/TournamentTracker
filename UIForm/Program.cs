@@ -15,7 +15,7 @@ namespace UIForm
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
-            // Initialzie the database connection
+            // Initialize the database connection
             GlobalConfig.InitializeConnections(DatabaseType.TextFile);
 
             Application.Run(new TournamentDashboard());

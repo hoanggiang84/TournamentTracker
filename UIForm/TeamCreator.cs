@@ -22,18 +22,8 @@ namespace UIForm
         public TeamCreator(ITeamRequester caller)
         {
             InitializeComponent();
-            //CreateSampleData();
             wireUpLists();
             callingForm = caller;
-        }
-
-        private void CreateSampleData()
-        {
-            availableTeamMembers.Add(new PersonModel { FirstName = "Tim", LastName = "Corey" });
-            availableTeamMembers.Add(new PersonModel { FirstName = "Giang", LastName = "Hoang" });
-
-            selectedTeamMembers.Add(new PersonModel { FirstName = "Jane", LastName = "Smith" });
-            selectedTeamMembers.Add(new PersonModel { FirstName = "Bill", LastName = "Jones" });
         }
 
         private void wireUpLists()
