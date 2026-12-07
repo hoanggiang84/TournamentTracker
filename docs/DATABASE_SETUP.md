@@ -6,10 +6,9 @@ TournamentTracker supports two interchangeable storage backends configured in `U
 
 ## Option 1: CSV Text Files (`DatabaseType.TextFile`)
 
-1. Create a folder on disk (e.g., `C:\Data\TournamentTracker`).
-2. Set `filePath` in `UIForm/App.config`:
+1. Set `filePath` in `UIForm/App.config` (defaults to `Data`, resolved relative to the application directory and created automatically on first save):
    ```xml
-   <add key="filePath" value="C:\Data\TournamentTracker"/>
+   <add key="filePath" value="Data"/>
    ```
 3. Ensure `UIForm/Program.cs` initializes:
    ```csharp
@@ -106,7 +105,7 @@ Run all scripts in `sqlqueries/` against the `Tournaments` database:
 
 | Category | Stored Procedures |
 | --- | --- |
-| **People** | `spPeople_Insert.sql`, `spPeople_GetAll` *(create `SELECT * FROM dbo.People` if not present)* |
+| **People** | `spPeople_Insert.sql`, `spPeople_GetAll.sql` |
 | **Teams** | `spTeams_Insert.sql`, `spTeams_GetAll.sql`, `spTeamMembers_Insert.sql`, `spTeamMembers_GetByTeam.sql`, `spTeam_GetByTournament.sql` |
 | **Prizes** | `spPrizes_Insert.sql`, `spPrizes_GetByTournament.sql` |
 | **Tournaments** | `spTournaments_Insert.sql`, `spTournaments_GetAll.sql`, `spTournaments_Complete.sql`, `spTournamentEntries_Insert.sql`, `spTournamentPrizes_Insert.sql` |

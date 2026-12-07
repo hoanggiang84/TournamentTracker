@@ -61,22 +61,30 @@ namespace UIForm
 
             if (tournament.Rounds.Count == 0)
             {
+                DisplayMatchupInfo();
                 return;
             }
 
-            rounds.Add(1);
-            int currRound = 1;
-
             foreach (List<MatchupModel> matchups in tournament.Rounds)
             {
-                if (matchups.Count > 0 && matchups.First().MatchupRound > currRound)
+                if (matchups.Count > 0)
                 {
-                    currRound = matchups.First().MatchupRound;
-                    rounds.Add(currRound);
+                    int roundNumber = matchups.First().MatchupRound;
+                    if (!rounds.Contains(roundNumber))
+                    {
+                        rounds.Add(roundNumber);
+                    }
                 }
             }
 
-            LoadMatchups(1);
+            if (rounds.Count > 0)
+            {
+                LoadMatchups(rounds.First());
+            }
+            else
+            {
+                DisplayMatchupInfo();
+            }
         }
 
         private void comboBoxRound_SelectedIndexChanged(object sender, EventArgs e)
@@ -125,6 +133,11 @@ namespace UIForm
                 return;
             }
 
+            labelTeam1.Text = "Not Yet Set";
+            textBoxTeamOneScore.Text = string.Empty;
+            labelTeam2.Text = "<bye>";
+            textBoxTwoScore.Text = "0";
+
             for (int i = 0; i < m.Entries.Count; i++)
             {
                 if (i == 0)
@@ -133,14 +146,11 @@ namespace UIForm
                     {
                         labelTeam1.Text = m.Entries[0].TeamCompeting.TeamName;
                         textBoxTeamOneScore.Text = m.Entries[0].Score.ToString();
-
-                        labelTeam2.Text = "<bye>";
-                        textBoxTwoScore.Text = "0";
                     }
                     else
                     {
                         labelTeam1.Text = "Not Yet Set";
-                        textBoxTeamOneScore.Text = "";
+                        textBoxTeamOneScore.Text = string.Empty;
                     }
                 }
 
@@ -154,10 +164,18 @@ namespace UIForm
                     else
                     {
                         labelTeam2.Text = "Not Yet Set";
-                        textBoxTwoScore.Text = "";
+                        textBoxTwoScore.Text = string.Empty;
                     }
                 }
             }
+
+            bool canScore = m.Winner == null
+                && m.Entries.Count == 2
+                && m.Entries.All(entry => entry.TeamCompeting != null);
+
+            textBoxTeamOneScore.Enabled = canScore;
+            textBoxTwoScore.Enabled = canScore;
+            buttonScore.Enabled = canScore;
         }
 
         private void listBoxMatchup_SelectedIndexChanged(object sender, EventArgs e)
@@ -206,6 +224,12 @@ namespace UIForm
                 return;
             }
 
+            if (m.Winner != null)
+            {
+                MessageBox.Show("This matchup has already been scored.");
+                return;
+            }
+
             if (m.Entries.Count < 2 || m.Entries.Any(entry => entry.TeamCompeting == null))
             {
                 MessageBox.Show("Both teams must be determined before scoring this matchup.");
@@ -219,6 +243,9 @@ namespace UIForm
                 return;
             }
 
+            double previousScoreOne = m.Entries[0].Score;
+            double previousScoreTwo = m.Entries[1].Score;
+
             m.Entries[0].Score = teamOneScore;
             m.Entries[1].Score = teamTwoScore;
 
@@ -228,6 +255,8 @@ namespace UIForm
             }
             catch (Exception ex)
             {
+                m.Entries[0].Score = previousScoreOne;
+                m.Entries[1].Score = previousScoreTwo;
                 MessageBox.Show($"The application had the following error: {ex.Message}");
                 return;
             }

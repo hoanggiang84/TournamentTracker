@@ -27,17 +27,20 @@ namespace UIForm
             if (validateForm())
             {
                 PrizeModel model = new PrizeModel(
-                    textBoxPlaceName.Text, 
-                    textBoxPlaceNumber.Text, 
-                    textBoxPrizeAmount.Text, 
-                    textBoxPrizePercentage.Text);
+                    textBoxPlaceName.Text.Trim(),
+                    textBoxPlaceNumber.Text.Trim(),
+                    textBoxPrizeAmount.Text.Trim(),
+                    textBoxPrizePercentage.Text.Trim());
 
-                GlobalConfig.Connection.CreatePrize(model);
-
-                textBoxPlaceName.Clear();
-                textBoxPlaceNumber.Clear();
-                textBoxPrizeAmount.Text = "0.0";
-                textBoxPrizePercentage.Text = "0.0";
+                try
+                {
+                    GlobalConfig.Connection.CreatePrize(model);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Could not save prize: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
 
                 callingForm.PrizeComplete(model);
                 this.Close();
@@ -62,7 +65,7 @@ namespace UIForm
                 output = false;
             }
 
-            if (string.IsNullOrEmpty(textBoxPlaceName.Text))
+            if (string.IsNullOrWhiteSpace(textBoxPlaceName.Text))
             {
                 output = false;
             }

@@ -24,19 +24,25 @@ namespace TrackerLibrary
             switch (db)
             {
                 case DatabaseType.Sql:
-                    Connection= new SqlConnector();
+                    Connection = new SqlConnector();
                     break;
                 case DatabaseType.TextFile:
                     Connection = new TextConnector();
                     break;
                 default:
-                    break;
+                    throw new ArgumentOutOfRangeException(nameof(db), db, "Unsupported database type.");
             }
         }
 
         public static string ConnectionString(string name)
         {
-            return ConfigurationManager.ConnectionStrings[name].ConnectionString;
+            ConnectionStringSettings settings = ConfigurationManager.ConnectionStrings[name];
+            if (settings == null || string.IsNullOrWhiteSpace(settings.ConnectionString))
+            {
+                throw new InvalidOperationException($"Connection string '{name}' was not found in the application configuration.");
+            }
+
+            return settings.ConnectionString;
         }
 
         public static string AppKeyLookup(string key)

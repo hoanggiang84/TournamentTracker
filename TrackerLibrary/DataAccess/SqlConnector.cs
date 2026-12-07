@@ -59,22 +59,36 @@ namespace TrackerLibrary.DataAccess
             // Save team information to the database
             using (IDbConnection connection = new System.Data.SqlClient.SqlConnection(GlobalConfig.ConnectionString(db)))
             {
-                var p = new DynamicParameters();
-                p.Add("@TeamName", model.TeamName);
-                p.Add("@id", 0, dbType: DbType.Int32, direction: ParameterDirection.Output);
-                
-                connection.Execute("dbo.spTeams_Insert", p, commandType: CommandType.StoredProcedure);
-
-                model.Id = p.Get<int>("@id");
-
-                foreach (var m in model.TeamMembers)
+                connection.Open();
+                using (IDbTransaction transaction = connection.BeginTransaction())
                 {
-                    p = new DynamicParameters();
-                    p.Add("@TeamId", model.Id);
-                    p.Add("@PersonId", m.Id);
-                    p.Add("@id", 0, dbType: DbType.Int32, direction: ParameterDirection.Output);
+                    try
+                    {
+                        var p = new DynamicParameters();
+                        p.Add("@TeamName", model.TeamName);
+                        p.Add("@id", 0, dbType: DbType.Int32, direction: ParameterDirection.Output);
 
-                    connection.Execute("dbo.spTeamMembers_Insert", p, commandType: CommandType.StoredProcedure);
+                        connection.Execute("dbo.spTeams_Insert", p, transaction: transaction, commandType: CommandType.StoredProcedure);
+
+                        model.Id = p.Get<int>("@id");
+
+                        foreach (var m in model.TeamMembers)
+                        {
+                            p = new DynamicParameters();
+                            p.Add("@TeamId", model.Id);
+                            p.Add("@PersonId", m.Id);
+                            p.Add("@id", 0, dbType: DbType.Int32, direction: ParameterDirection.Output);
+
+                            connection.Execute("dbo.spTeamMembers_Insert", p, transaction: transaction, commandType: CommandType.StoredProcedure);
+                        }
+
+                        transaction.Commit();
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
                 }
             }
             return model;
@@ -84,18 +98,32 @@ namespace TrackerLibrary.DataAccess
         {
             using (IDbConnection connection = new System.Data.SqlClient.SqlConnection(GlobalConfig.ConnectionString(db)))
             {
-                saveTournament(model, connection);
+                connection.Open();
+                using (IDbTransaction transaction = connection.BeginTransaction())
+                {
+                    try
+                    {
+                        saveTournament(model, connection, transaction);
 
-                saveTournamentPrizes(model, connection);
+                        saveTournamentPrizes(model, connection, transaction);
 
-                saveTournamentEntries(model, connection);
+                        saveTournamentEntries(model, connection, transaction);
 
-                saveTournamentRounds(model, connection);
+                        saveTournamentRounds(model, connection, transaction);
+
+                        transaction.Commit();
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
+                }
             }
             return model;
         }
 
-        private void saveTournamentRounds(TournamentModel model, IDbConnection connection)
+        private void saveTournamentRounds(TournamentModel model, IDbConnection connection, IDbTransaction transaction)
         {
             foreach (List<MatchupModel> round in model.Rounds)
             {
@@ -106,7 +134,7 @@ namespace TrackerLibrary.DataAccess
                     p.Add("@MatchupRound", matchup.MatchupRound);
                     p.Add("@id", 0, dbType: DbType.Int32, direction: ParameterDirection.Output);
 
-                    connection.Execute("dbo.spMatchups_Insert", p, commandType: CommandType.StoredProcedure);
+                    connection.Execute("dbo.spMatchups_Insert", p, transaction: transaction, commandType: CommandType.StoredProcedure);
 
                     matchup.Id = p.Get<int>("@id");
 
@@ -120,6 +148,7 @@ namespace TrackerLibrary.DataAccess
                         }
                         else
                         {
+                            entry.ParentMatchupId = entry.ParentMatchup.Id;
                             p.Add("@ParentMatchupId", entry.ParentMatchup.Id);
                         }
 
@@ -129,11 +158,12 @@ namespace TrackerLibrary.DataAccess
                         }
                         else
                         {
+                            entry.TeamCompetingId = entry.TeamCompeting.Id;
                             p.Add("@TeamCompetingId", entry.TeamCompeting.Id);
                         }
                         p.Add("@id", 0, dbType: DbType.Int32, direction: ParameterDirection.Output);
 
-                        connection.Execute("dbo.spMatchupEntries_Insert", p, commandType: CommandType.StoredProcedure);
+                        connection.Execute("dbo.spMatchupEntries_Insert", p, transaction: transaction, commandType: CommandType.StoredProcedure);
 
                         entry.Id = p.Get<int>("@id");
                     }
@@ -141,7 +171,7 @@ namespace TrackerLibrary.DataAccess
             }
         }
 
-        private void saveTournamentEntries(TournamentModel model, IDbConnection connection)
+        private void saveTournamentEntries(TournamentModel model, IDbConnection connection, IDbTransaction transaction)
         {
             foreach (var team in model.EnteredTeams)
             {
@@ -150,11 +180,11 @@ namespace TrackerLibrary.DataAccess
                 p.Add("@TeamId", team.Id);
                 p.Add("@id", 0, dbType: DbType.Int32, direction: ParameterDirection.Output);
 
-                connection.Execute("dbo.spTournamentEntries_Insert", p, commandType: CommandType.StoredProcedure);
+                connection.Execute("dbo.spTournamentEntries_Insert", p, transaction: transaction, commandType: CommandType.StoredProcedure);
             }
         }
 
-        private void saveTournamentPrizes(TournamentModel model, IDbConnection connection)
+        private void saveTournamentPrizes(TournamentModel model, IDbConnection connection, IDbTransaction transaction)
         {
             foreach (var prize in model.Prizes)
             {
@@ -163,18 +193,18 @@ namespace TrackerLibrary.DataAccess
                 p.Add("@PrizeId", prize.Id);
                 p.Add("@id", 0, dbType: DbType.Int32, direction: ParameterDirection.Output);
 
-                connection.Execute("dbo.spTournamentPrizes_Insert", p, commandType: CommandType.StoredProcedure);
+                connection.Execute("dbo.spTournamentPrizes_Insert", p, transaction: transaction, commandType: CommandType.StoredProcedure);
             }
         }
 
-        private void saveTournament(TournamentModel model, IDbConnection connection)
+        private void saveTournament(TournamentModel model, IDbConnection connection, IDbTransaction transaction)
         {
             var p = new DynamicParameters();
             p.Add("@TournamentName", model.TournamentName);
             p.Add("@EntryFee", model.EntryFee);
             p.Add("@id", 0, dbType: DbType.Int32, direction: ParameterDirection.Output);
 
-            connection.Execute("dbo.spTournaments_Insert", p, commandType: CommandType.StoredProcedure);
+            connection.Execute("dbo.spTournaments_Insert", p, transaction: transaction, commandType: CommandType.StoredProcedure);
             
             model.Id = p.Get<int>("@id");
         }
@@ -294,25 +324,39 @@ namespace TrackerLibrary.DataAccess
         {
             using (IDbConnection connection = new System.Data.SqlClient.SqlConnection(GlobalConfig.ConnectionString(db)))
             {
-                var p = new DynamicParameters();
-                if (model.Winner != null)
+                connection.Open();
+                using (IDbTransaction transaction = connection.BeginTransaction())
                 {
-                    p.Add("@id", model.Id);
-                    p.Add("@WinnerId", model.Winner.Id);
-
-                    connection.Execute("dbo.spMatchups_Update", p, commandType: CommandType.StoredProcedure);
-                }
-
-                foreach (MatchupEntryModel me in model.Entries)
-                {
-                    if (me.TeamCompeting != null)
+                    try
                     {
-                        p = new DynamicParameters();
-                        p.Add("@id", me.Id);
-                        p.Add("@TeamCompetingId", me.TeamCompeting.Id);
-                        p.Add("@Score", me.Score);
+                        var p = new DynamicParameters();
+                        if (model.Winner != null)
+                        {
+                            p.Add("@id", model.Id);
+                            p.Add("@WinnerId", model.Winner.Id);
 
-                        connection.Execute("dbo.spMatchupEntries_Update", p, commandType: CommandType.StoredProcedure);
+                            connection.Execute("dbo.spMatchups_Update", p, transaction: transaction, commandType: CommandType.StoredProcedure);
+                        }
+
+                        foreach (MatchupEntryModel me in model.Entries)
+                        {
+                            if (me.TeamCompeting != null)
+                            {
+                                p = new DynamicParameters();
+                                p.Add("@id", me.Id);
+                                p.Add("@TeamCompetingId", me.TeamCompeting.Id);
+                                p.Add("@Score", me.Score);
+
+                                connection.Execute("dbo.spMatchupEntries_Update", p, transaction: transaction, commandType: CommandType.StoredProcedure);
+                            }
+                        }
+
+                        transaction.Commit();
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
                     }
                 }
             }

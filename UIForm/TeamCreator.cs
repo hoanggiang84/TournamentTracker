@@ -51,12 +51,21 @@ namespace UIForm
             if (ValidateForm())
             {
                 PersonModel p = new PersonModel();
-                p.FirstName = textBoxNewMemberFirstName.Text;
-                p.LastName = textBoxNewMemberLastName.Text;
-                p.EmailAddress = textBoxNewMemberEmail.Text;
-                p.CellphoneNumber = textBoxNewMemberPhoneNumber.Text;
+                p.FirstName = textBoxNewMemberFirstName.Text.Trim();
+                p.LastName = textBoxNewMemberLastName.Text.Trim();
+                p.EmailAddress = textBoxNewMemberEmail.Text.Trim();
+                p.CellphoneNumber = textBoxNewMemberPhoneNumber.Text.Trim();
 
-                p = GlobalConfig.Connection.CreatePerson(p);
+                try
+                {
+                    p = GlobalConfig.Connection.CreatePerson(p);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Could not save team member: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
                 selectedTeamMembers.Add(p);
                 wireUpLists();
                 textBoxNewMemberFirstName.Clear();
@@ -66,7 +75,7 @@ namespace UIForm
             }
             else
             {
-                MessageBox.Show("You need to fill all of the fields.");
+                MessageBox.Show("Please fill in all fields with a valid email address.");
             }
         }
 
@@ -84,6 +93,19 @@ namespace UIForm
             }
 
             if (string.IsNullOrWhiteSpace(textBoxNewMemberEmail.Text))
+            {
+                return false;
+            }
+
+            try
+            {
+                var mail = new System.Net.Mail.MailAddress(textBoxNewMemberEmail.Text.Trim());
+                if (mail.Address != textBoxNewMemberEmail.Text.Trim())
+                {
+                    return false;
+                }
+            }
+            catch (FormatException)
             {
                 return false;
             }
@@ -128,10 +150,34 @@ namespace UIForm
                 return;
             }
 
+            if (selectedTeamMembers.Count == 0)
+            {
+                DialogResult result = MessageBox.Show(
+                    "No team members have been added. Create team anyway?",
+                    "No Team Members",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (result != DialogResult.Yes)
+                {
+                    return;
+                }
+            }
+
             TeamModel model = new TeamModel();
             model.TeamName = textBoxTeamName.Text.Trim();
             model.TeamMembers = selectedTeamMembers;
-            GlobalConfig.Connection.CreateTeam(model);
+
+            try
+            {
+                GlobalConfig.Connection.CreateTeam(model);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Could not save team: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
             callingForm.TeamComplete(model);
             this.Close();
         }

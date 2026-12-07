@@ -7,8 +7,8 @@ A C# (.NET Framework 4.6.1) Windows Forms desktop application for creating and m
 - **Tournament Dashboard**: Load existing active tournaments or launch the tournament creator.
 - **Tournament, Team & Prize Creation**: Create players, group them into teams, configure fixed-amount or percentage-based prizes, set entry fees, and generate brackets automatically.
 - **Single-Elimination Bracket Generation**: Shuffles entered teams, computes the required rounds (next power of 2) and first-round byes, links matchups across rounds via `ParentMatchup`, and auto-advances first-round byes.
-- **Matchup Scoring & Progression**: View matchups by round, filter to unplayed matches, validate and record scores (supporting either higher-score-wins or lower-score-wins via config), advance winners automatically, and display final 1st/2nd place prize payouts on completion.
-- **Pluggable Storage Backends**: Switch between **CSV Text Files** (`TextConnector`) and **SQL Server + Dapper** (`SqlConnector`) via `IDataConnection`.
+- **Matchup Scoring & Progression**: View matchups by round, filter to unplayed matches, validate and record scores (supporting either higher-score-wins or lower-score-wins via config), lock scored matchups, advance winners automatically, and display final 1st/2nd place prize payouts on completion.
+- **Pluggable Storage Backends**: Switch between **CSV Text Files** (`TextConnector`, with automatic directory creation, invariant-culture formatting, and single-pass loading) and **SQL Server + Dapper** (`SqlConnector`, with transactional multi-step writes) via `IDataConnection`.
 
 ## Solution Structure
 
@@ -28,7 +28,8 @@ TournamentTracker.sln
 │   ├── PrizeCreator.cs
 │   └── App.config         # Storage path, SQL connection string, and scoring rule
 ├── sqlqueries/            # T-SQL stored procedures for the SQL Server backend
-└── docs/                  # Architecture, database/storage setup, and user guide
+├── docs/                  # Architecture, database/storage setup, and quick guide
+└── USER_MANUAL.md         # Full end-user manual and troubleshooting reference
 ```
 
 ## Getting Started
@@ -41,14 +42,14 @@ TournamentTracker.sln
 ### Configuration (`UIForm/App.config`)
 ```xml
 <appSettings>
-  <add key="filePath" value="F:/Source/TextFiles"/>
+  <add key="filePath" value="Data"/>
   <add key="greaterWins" value="1"/>
 </appSettings>
 <connectionStrings>
   <add name="Tournaments" connectionString="Server=.\SQLEXPRESS;Database=Tournaments;Trusted_Connection=True;" providerName="System.Data.SqlClient"/>
 </connectionStrings>
 ```
-- `filePath`: Directory where CSV files are stored when using `DatabaseType.TextFile` (ensure the folder exists).
+- `filePath`: Directory where CSV files are stored when using `DatabaseType.TextFile` (relative to the application directory or an absolute path; created automatically on first save).
 - `greaterWins`: `"1"` for higher score wins (default), `"0"` for lower score wins (e.g., golf).
 - `Tournaments`: SQL Server connection string when using `DatabaseType.Sql`.
 
@@ -64,9 +65,10 @@ GlobalConfig.InitializeConnections(DatabaseType.TextFile); // or DatabaseType.Sq
 
 ## Documentation
 
+- [User Manual](USER_MANUAL.md) — Complete end-user manual covering setup, configuration, workflows, validation rules, and troubleshooting.
 - [Architecture Overview](docs/ARCHITECTURE.md) — Solution design, domain models, bracket/scoring flow, and data access pattern.
 - [Database & Storage Setup](docs/DATABASE_SETUP.md) — SQL Server schema, stored procedures, and CSV file formats.
-- [User Guide](docs/USER_GUIDE.md) — Step-by-step guide for creating and running a tournament.
+- [Quick User Guide](docs/USER_GUIDE.md) — Concise walkthrough for creating and running a tournament.
 - [Implementation Progress](PROGRESS.md) — Feature checklist and implementation status.
 
 ## Dependencies

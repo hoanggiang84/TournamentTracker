@@ -110,6 +110,7 @@ namespace TrackerLibrary.DataAccess
             if (existing != null)
             {
                 tournaments.Remove(existing);
+                existing.DeleteMatchupsForTournament(GlobalConfig.MatchupFile, GlobalConfig.MatchupEntryFile);
             }
 
             tournaments.SaveToTournamentFile(GlobalConfig.TournamentFile);

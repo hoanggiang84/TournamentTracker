@@ -15,6 +15,16 @@ namespace TrackerLibrary
         // Create every round after that
         public static void CreateRounds(TournamentModel model)
         {
+            if (model == null)
+            {
+                throw new ArgumentNullException(nameof(model));
+            }
+
+            if (model.EnteredTeams == null || model.EnteredTeams.Count < 2)
+            {
+                throw new ArgumentException("At least 2 teams are required to create tournament rounds.", nameof(model));
+            }
+
             List<TeamModel> randomizedTeams = RandomizeTeamOrder(model.EnteredTeams);
             int rounds = FindNumberOfRounds(randomizedTeams.Count);
             int byes = NumberOfByes(rounds, randomizedTeams.Count);
@@ -105,7 +115,17 @@ namespace TrackerLibrary
             {
                 foreach (MatchupModel rm in round)
                 {
-                    if (rm.Winner == null && (rm.Entries.Any(x => x.Score != 0) || rm.Entries.Count == 1))
+                    if (rm.Winner != null)
+                    {
+                        continue;
+                    }
+
+                    bool isByeMatchup = rm.Entries.Count == 1 && rm.Entries[0].TeamCompeting != null;
+                    bool isReadyScoredMatchup = rm.Entries.Count == 2
+                        && rm.Entries.All(x => x.TeamCompeting != null)
+                        && rm.Entries.Any(x => x.Score != 0);
+
+                    if (isByeMatchup || isReadyScoredMatchup)
                     {
                         toScore.Add(rm);
                     }
@@ -151,11 +171,21 @@ namespace TrackerLibrary
 
             foreach (MatchupModel m in models)
             {
+                if (m.Entries.Count == 0)
+                {
+                    continue;
+                }
+
                 // Checks for bye week entry
                 if (m.Entries.Count == 1)
                 {
                     m.Winner = m.Entries[0].TeamCompeting;
                     m.WinnerId = m.Winner?.Id ?? 0;
+                    continue;
+                }
+
+                if (m.Entries.Count < 2)
+                {
                     continue;
                 }
 

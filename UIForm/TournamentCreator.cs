@@ -17,6 +17,8 @@ namespace UIForm
         List<TeamModel> availableTeams = GlobalConfig.Connection.GetAllTeams();
         List<TeamModel> selectedTeams = new List<TeamModel>();
         List<PrizeModel> selectedPrizes = new List<PrizeModel>();
+
+        public TournamentModel CreatedTournament { get; private set; }
         public TournamentCreator()
         {
             InitializeComponent();
@@ -64,20 +66,37 @@ namespace UIForm
 
         private void buttonCreatePrize_Click(object sender, EventArgs e)
         {
-            PrizeCreator prizeCreator = new PrizeCreator(this);
-            prizeCreator.Show();
+            using (PrizeCreator prizeCreator = new PrizeCreator(this))
+            {
+                prizeCreator.ShowDialog(this);
+            }
         }
 
         public void PrizeComplete(PrizeModel model)
         {
+            if (selectedPrizes.Any(p => p.PlaceNumber == model.PlaceNumber))
+            {
+                MessageBox.Show($"A prize for place #{model.PlaceNumber} has already been added.", "Duplicate Prize Place", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            double totalPercentage = selectedPrizes.Sum(p => p.PrizePercentage) + model.PrizePercentage;
+            if (totalPercentage > 100.0)
+            {
+                MessageBox.Show("Total prize percentages cannot exceed 100%.", "Invalid Prize Percentage", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             selectedPrizes.Add(model);
             wireUpLists();
         }
 
         private void linkLabelCreateNewTeam_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            TeamCreator teamCreator = new TeamCreator(this);
-            teamCreator.Show();
+            using (TeamCreator teamCreator = new TeamCreator(this))
+            {
+                teamCreator.ShowDialog(this);
+            }
         }
 
         public void TeamComplete(TeamModel model)
@@ -127,18 +146,23 @@ namespace UIForm
             tm.Prizes.AddRange(selectedPrizes);
             tm.EnteredTeams.AddRange(selectedTeams);
 
-            // Create our matchups
-            TournamentLogic.CreateRounds(tm);
+            try
+            {
+                // Create our matchups
+                TournamentLogic.CreateRounds(tm);
 
-            // Create Tournament entry
-            // Create all the prize entries
-            // Create all team entries
-            GlobalConfig.Connection.CreateTournament(tm);
+                // Create Tournament entry, prize entries, team entries, and rounds
+                GlobalConfig.Connection.CreateTournament(tm);
 
-            TournamentLogic.UpdateTournamentResults(tm);
+                TournamentLogic.UpdateTournamentResults(tm);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Could not create tournament: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
 
-            TournamentViewer frm = new TournamentViewer(tm);
-            frm.Show();
+            CreatedTournament = tm;
             this.Close();
         }
     }
